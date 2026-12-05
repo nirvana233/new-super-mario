@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="冲刺大冒险" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="full-screen" content="yes" />
+    <meta name="x5-fullscreen" content="true" />
+    <meta name="x5-page-mode" content="app" />
+    <meta name="description" content="超级马里奥：冲刺大冒险 —— 冲刺、蹬墙跳、地面重击、肉鸽无尽模式与每日挑战，打开即玩的像素平台冒险。" />
+    <title>超级马里奥：冲刺大冒险</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" width="400" height="240"></canvas>
+      <div id="panel"></div>
+      <div id="touch"></div>
+      <div id="hud"></div>
+      <div id="ui"></div>
+      <div id="toast"></div>
+      <div id="boot"><div class="boot-logo">冲刺大冒险</div><div class="boot-bar"><i></i></div></div>
+      <div id="safe-probe"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
