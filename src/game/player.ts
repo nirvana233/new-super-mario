@@ -400,7 +400,7 @@ export class Player {
       hidden: true,
       corner: dashing ? 7 : 5,
       onHead: (tx, ty) => w.bumpTile(tx, ty, dashing ? 'dash' : 'head'),
-      onSide: dashing ? (tx, ty) => w.bumpTile(tx, ty, 'dash') : undefined,
+      onSide: dashing ? (tx, ty) => w.tileAt(tx, ty) !== T.SWITCH && w.bumpTile(tx, ty, 'dash') : undefined,
     });
     this.floorTile = r.floorTile;
     if (dashing && (r.wallL || r.wallR) && this.dashDY === 0) {
