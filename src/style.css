@@ -132,10 +132,10 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; oversc
 .set { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .35em .2em; font-weight: 700; }
 .set input[type=range] { flex: 1; max-width: 12em; accent-color: var(--red); touch-action: pan-x; }
 .set.tg input { display: none; }
-.set.tg i { width: 2.8em; height: 1.5em; border-radius: .75em; background: #bbb; border: 2px solid var(--dark); position: relative; transition: background .15s; }
-.set.tg i::after { content: ''; position: absolute; top: .1em; left: .1em; width: 1.1em; height: 1.1em; border-radius: 50%; background: #fff; border: 2px solid var(--dark); transition: left .15s; }
+.set.tg i { flex: none; width: 2.8em; height: 1.5em; border-radius: .75em; background: #bbb; border: 2px solid var(--dark); position: relative; transition: background .15s; }
+.set.tg i::after { content: ''; box-sizing: border-box; position: absolute; top: 50%; left: 2px; width: calc(1.5em - 8px); height: calc(1.5em - 8px); border-radius: 50%; background: #fff; border: 2px solid var(--dark); transform: translateY(-50%); transition: left .15s; }
 .set.tg input:checked + i { background: var(--green); }
-.set.tg input:checked + i::after { left: 1.35em; }
+.set.tg input:checked + i::after { left: calc(100% - 1.5em + 6px); }
 .help table { width: 100%; border-collapse: collapse; font-size: .8em; margin-bottom: .6em; }
 .help td, .help th { border: 1px solid rgba(0,0,0,0.2); padding: .3em; text-align: center; }
 .feat { text-align: left; padding-left: 1.2em; margin: .4em 0 .8em; line-height: 1.5; font-size: .9em; }
