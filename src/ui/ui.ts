@@ -1,4 +1,4 @@
-import { GAME_TITLE, GAME_VERSION } from '../config.ts';
+import { GAME_SUBTITLE, GAME_TITLE, GAME_VERSION } from '../config.ts';
 import { audio, sfx } from '../engine/audio.ts';
 import { store, todayKey } from '../engine/storage.ts';
 import { heroPreview, spriteDataURL } from '../gfx/atlas.ts';
@@ -113,7 +113,7 @@ export class UI {
     const dailyDone = c.date === todayKey() && c.best !== null;
     this.set(`<div class="screen menu">
       ${this.topbar()}
-      <div class="logo"><div class="l1">超级马里奥</div><div class="l2">冲刺大冒险</div><div class="l3">SUPER DASH ADVENTURE</div></div>
+      <div class="logo"><div class="l1">新版超级马里奥</div><div class="l2">${GAME_SUBTITLE}</div><div class="l3">${GAME_TITLE.toUpperCase()}</div></div>
       <div class="mainbtns">
         <button class="btn big red" data-a="worlds">${this.icon('mushroom')}冒险模式<small>5 大世界 · 20 关 · 5 位 Boss</small></button>
         <button class="btn big blue" data-a="endless">${this.icon('crystal')}无尽冲刺<small>肉鸽能力卡 · 最高 ${d.endless.bestStage ? '第 ' + d.endless.bestStage + ' 关' : '未挑战'}</small></button>

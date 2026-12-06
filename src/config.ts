@@ -1,5 +1,5 @@
-export const GAME_TITLE = '超级马里奥：冲刺大冒险';
-export const GAME_SUBTITLE = 'SUPER DASH ADVENTURE';
+export const GAME_TITLE = 'New Super Mario';
+export const GAME_SUBTITLE = '冲刺大冒险';
 export const GAME_VERSION = '1.0.0';
 export const SAVE_KEY = 'sda_save_v1';
 

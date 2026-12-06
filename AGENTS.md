@@ -1,4 +1,4 @@
-# 超级马里奥：冲刺大冒险 (H5)
+# New Super Mario (H5)
 
 ## Commands
 - Dev server: `npm run dev` (Vite, http://localhost:5173, LAN-accessible for phone testing)
