@@ -41,6 +41,10 @@ class App implements Host, AppApi {
     this.ui = new UI(this);
     this.ui.buildImages();
     this.applySettings();
+    this.input.onModeChange = () => this.syncTouch();
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') this.input.setMode('touch');
+    }, { capture: true });
     this.input.onActivity = () => {
       audio.unlock();
       audio.resumePending();
@@ -114,6 +118,10 @@ class App implements Host, AppApi {
     if (this.demo) this.demo.vw = l.viewW;
   }
 
+  syncTouch() {
+    this.touch.show(this.mode === 'play' && !this.paused && this.input.mode === 'touch');
+  }
+
   applySettings() {
     const s = store.data.settings;
     audio.setVolumes(s.music, s.sfx);
@@ -136,7 +144,7 @@ class App implements Host, AppApi {
     this.paused = false;
     this.ui.hide();
     this.ui.setHud(true);
-    this.touch.show(true);
+    this.syncTouch();
     this.input.releaseAll();
     this.ui.clearHints();
   }
@@ -161,7 +169,8 @@ class App implements Host, AppApi {
   }
 
   pause() {
-    if (this.mode !== 'play' || this.paused || !this.world || this.world.state !== 'play') return;
+    if (this.paused) return this.resume();
+    if (this.mode !== 'play' || !this.world || this.world.state !== 'play') return;
     this.paused = true;
     audio.pauseMusic(true);
     audio.sfx('pause');
@@ -175,7 +184,7 @@ class App implements Host, AppApi {
     this.paused = false;
     audio.pauseMusic(false);
     this.ui.hide();
-    this.touch.show(true);
+    this.syncTouch();
     this.input.releaseAll();
   }
 

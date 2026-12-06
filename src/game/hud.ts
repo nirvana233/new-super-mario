@@ -42,6 +42,25 @@ export function drawHud(g: CanvasRenderingContext2D, w: World) {
     g.fillStyle = '#ffb0b0';
     g.fillRect(bx, by, Math.max(0, Math.round((bw * b.hp) / b.maxHp)), 1);
     drawText(g, 'BOSS', bx - 28, by - 1, { color: '#ff8080' });
+    const sx = b.cx - w.camX;
+    if (sx < 0 || sx > w.vw) {
+      const right = sx > w.vw;
+      const ax = right ? w.vw - 4 : 4;
+      const ay = Math.max(44, Math.min(w.vh - 12, Math.round(b.cy - w.camY)));
+      const pulse = Math.floor(w.realTime * 6) % 2 ? 1 : 0;
+      g.fillStyle = '#000000';
+      g.beginPath();
+      g.moveTo(ax + (right ? 1 : -1), ay);
+      g.lineTo(ax + (right ? -11 : 11) - (right ? pulse : -pulse), ay - 8);
+      g.lineTo(ax + (right ? -11 : 11) - (right ? pulse : -pulse), ay + 8);
+      g.fill();
+      g.fillStyle = '#ff3c3c';
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(ax + (right ? -9 : 9) - (right ? pulse : -pulse), ay - 6);
+      g.lineTo(ax + (right ? -9 : 9) - (right ? pulse : -pulse), ay + 6);
+      g.fill();
+    }
   }
   const p = w.player;
   if (p.maxDashes > 1 || p.airJumps > 0) {

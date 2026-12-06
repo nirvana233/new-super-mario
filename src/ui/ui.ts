@@ -6,7 +6,7 @@ import { WORLDS } from '../content/levels.ts';
 import { fmtTime } from '../game/hud.ts';
 import { BUFF_DEFS, type BuffDef, type Buffs } from '../game/buffs.ts';
 import { isUnlocked, levelById, type ResultInfo } from '../game/sessions.ts';
-import { ACHS, SIGN_REWARDS, SKINS, canSign, claimableCount, doSign, missionProgress, skinUnlockable } from './meta.ts';
+import { ACHS, SIGN_REWARDS, SKINS, achClaimableCount, canSign, doSign, missionClaimableCount, missionProgress, skinUnlockable } from './meta.ts';
 
 export interface AppApi {
   startCampaign(id: string): void;
@@ -107,7 +107,8 @@ export class UI {
   menu() {
     audio.playMusic('title');
     const d = store.data;
-    const badge = claimableCount();
+    const badge = missionClaimableCount();
+    const achBadge = achClaimableCount();
     const c = d.challenge;
     const dailyDone = c.date === todayKey() && c.best !== null;
     this.set(`<div class="screen menu">
@@ -121,7 +122,7 @@ export class UI {
       <div class="subbtns">
         <button class="btn sm yellow" data-a="shop">衣橱</button>
         <button class="btn sm yellow" data-a="missions">任务${badge ? `<i class="dot">${badge}</i>` : ''}</button>
-        <button class="btn sm yellow" data-a="ach">成就</button>
+        <button class="btn sm yellow" data-a="ach">成就${achBadge ? `<i class="dot">${achBadge}</i>` : ''}</button>
         <button class="btn sm yellow" data-a="settings">设置</button>
       </div>
       <div class="ver">v${GAME_VERSION}</div>
@@ -132,7 +133,7 @@ export class UI {
     this.set(`<div class="screen dim"><div class="panel pop welcome">
       <h2>欢迎来到 ${esc(GAME_TITLE)}</h2>
       <div class="hero-row">${this.icon('skin_classic', 'ic xl')}${this.icon('goomba', 'ic l')}${this.icon('crystal', 'ic l')}${this.icon('bowser1', 'ic l')}</div>
-      <ul class="feat"><li><b>冲刺</b>：8 方向空中冲刺，撞碎砖块、撞飞敌人</li><li><b>蹬墙跳</b>：贴墙按跳，飞檐走壁</li><li><b>地面重击</b>：空中 ↓ + 冲刺，震碎一切</li><li><b>无尽冲刺</b>：每关挑选能力卡，打造你的最强流派</li></ul>
+      <ul class="feat"><li><b>冲刺</b>：方向键 + 冲刺，地面空中都能冲，撞碎砖块、撞飞敌人</li><li><b>蹬墙跳</b>：贴墙按跳，飞檐走壁</li><li><b>地面重击</b>：空中 ↓ + 冲刺，震碎一切</li><li><b>无尽冲刺</b>：每关挑选能力卡，打造你的最强流派</li></ul>
       <button class="btn big red" data-a="first">开始冒险！</button>
     </div></div>`, 'welcome', 'menu');
   }
@@ -322,7 +323,7 @@ export class UI {
       <tr><td>暂停</td><td>右上角</td><td>Esc / P</td><td>Start</td></tr></table>
       <ul class="feat">
         <li>按住跳跃跳得更高；持续奔跑会加速，助跑能跳得更远。</li>
-        <li><b>冲刺</b>可配合方向 8 向冲刺，空中仅一次，落地或碰到水晶恢复；冲刺能撞碎砖块与裂纹砖、撞飞普通敌人。冲刺中按跳＝冲刺跳，飞得更远！</li>
+        <li><b>冲刺</b>可配合方向键朝上、下斜、左右等方向冲刺（空中正下方为地面重击），空中仅一次，落地或碰到水晶恢复；冲刺能撞碎砖块与裂纹砖、撞飞普通敌人。冲刺中按跳＝冲刺跳，飞得更远！</li>
         <li><b>蹬墙跳</b>：空中贴墙会慢慢滑落，此时按跳向反方向弹出。</li>
         <li><b>地面重击</b>：空中按 ↓ + 冲刺，可砸碎脚下的砖块、触发开关并震晕周围敌人。</li>
         <li>站在可进入的水管上按 ↓ 进入；站在单向平台上按 ↓ + 跳 可落下。</li>
@@ -335,7 +336,7 @@ export class UI {
     this.set(`<div class="screen dim t-castle"><div class="panel pop ending">
       <div class="rt">恭喜通关！</div>
       <p>酷霸王被击败了，蘑菇王国重获和平！<br>但冒险还没有结束——</p>
-      <ul class="feat"><li>收集全部 60 颗星币，解锁「黄金传说」</li><li>挑战无尽冲刺，冲击更高关卡与分数</li><li>每天回来挑战新的每日关卡</li></ul>
+      <ul class="feat"><li>收集 45 颗星币解锁「黄金传说」皮肤，集齐 60 颗达成「满天繁星」</li><li>挑战无尽冲刺，冲击更高关卡与分数</li><li>每天回来挑战新的每日关卡</li></ul>
       <p class="sub">总星币 ${store.totalStars()} / 60</p>
       <button class="btn big red" data-a="menu">返回主菜单</button></div></div>`, 'ending', 'menu');
   }

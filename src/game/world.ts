@@ -504,6 +504,11 @@ export class World implements TileQuery {
     const maxX = maxEdge - this.vw;
     if (!p.dead) this.look += (p.facing * 26 + p.vx * 0.14 - this.look) * Math.min(1, dt * 2.2);
     let tx = p.cx - this.vw * 0.42 + this.look;
+    const b = this.boss;
+    if (this.gateClosed && b && !b.defeated && !p.dead) {
+      const m = Math.min(24, this.vw * 0.08);
+      tx = Math.max(p.cx - this.vw + m, Math.min(p.cx - m, (p.cx + b.cx) / 2 - this.vw / 2));
+    }
     if (maxX <= minX) tx = (minX + maxEdge) / 2 - this.vw / 2;
     else tx = Math.max(minX, Math.min(maxX, tx));
     if (snap) this.camX = tx;
@@ -550,7 +555,7 @@ export class World implements TileQuery {
     }
     for (const e of this.entities) {
       if (e.dead || !e.active) continue;
-      if (e instanceof MovingPlatform || e instanceof Donut || e instanceof Spring) continue;
+      if (e instanceof MovingPlatform || e instanceof Spring || (e instanceof Donut && e.solidTop)) continue;
       if (e instanceof Enemy && e.frozen) continue;
       e.update(dt);
     }

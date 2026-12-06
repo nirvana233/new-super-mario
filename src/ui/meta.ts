@@ -151,9 +151,12 @@ export function checkAchievements(): AchDef[] {
   return out;
 }
 
-export function claimableCount(): number {
+export function achClaimableCount(): number {
+  return ACHS.filter((a) => store.data.ach[a.id] === 1).length;
+}
+
+export function missionClaimableCount(): number {
   let n = 0;
-  for (const a of ACHS) if (store.data.ach[a.id] === 1) n++;
   for (const m of store.data.daily.missions) if (!m.claimed && missionProgress(m) >= m.target) n++;
   if (canSign()) n++;
   return n;

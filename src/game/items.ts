@@ -376,7 +376,7 @@ export class Shot extends Entity {
     if (r.wallL || r.wallR || r.ceil) return this.pop();
     this.vx = vx;
     if (this.onGround) {
-      this.vy = this.ice ? -170 : -200;
+      this.vy = this.ice ? -130 : -150;
       this.bounces++;
       if (this.ice && this.bounces > 2) return this.pop();
     }
