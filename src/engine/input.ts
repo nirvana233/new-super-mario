@@ -11,7 +11,7 @@ const KEYMAP: Record<string, Btn> = {
   ArrowUp: 'up', KeyW: 'up',
   ArrowDown: 'down', KeyS: 'down',
   Space: 'jump', KeyZ: 'jump', KeyK: 'jump',
-  KeyX: 'dash', KeyJ: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
+  KeyX: 'dash', KeyJ: 'dash', KeyM: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
   KeyC: 'skill', KeyL: 'skill',
   Escape: 'pause', KeyP: 'pause',
 };

@@ -42,6 +42,7 @@ export interface SaveData {
   challenge: { date: string; best: number | null; streak: number; lastDone: string; rewarded: boolean; attempts: number };
   endless: { best: number; bestStage: number; runs: number; top: { score: number; stage: number; date: string }[] };
   seenIntro: boolean;
+  seenHints: string[];
   firstDate: string;
   lastDate: string;
   daysPlayed: number;
@@ -77,6 +78,7 @@ export function defaultSave(): SaveData {
     challenge: { date: '', best: null, streak: 0, lastDone: '', rewarded: false, attempts: 0 },
     endless: { best: 0, bestStage: 0, runs: 0, top: [] },
     seenIntro: false,
+    seenHints: [],
     firstDate: t,
     lastDate: '',
     daysPlayed: 0,
@@ -141,6 +143,16 @@ class Store {
 
   stat(key: string, add = 1) {
     this.data.stats[key] = (this.data.stats[key] ?? 0) + add;
+  }
+
+  hintSeen(text: string) {
+    return this.data.seenHints.includes(text);
+  }
+
+  markHintSeen(text: string) {
+    if (this.hintSeen(text)) return;
+    this.data.seenHints.push(text);
+    this.save();
   }
 
   getStat(key: string) {

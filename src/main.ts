@@ -11,9 +11,21 @@ import { generateEndlessStage } from './content/generator.ts';
 import { World } from './game/world.ts';
 import type { Power } from './game/player.ts';
 import { CampaignSession, DailySession, DemoSession, EndlessSession, type BaseSession, type Host, type ResultInfo } from './game/sessions.ts';
-import type { BuffDef, Buffs } from './game/buffs.ts';
+import { BUFF_DEFS, type BuffDef, type Buffs } from './game/buffs.ts';
 import { UI, type AppApi } from './ui/ui.ts';
 import { checkAchievements, refreshDaily } from './ui/meta.ts';
+
+const MOVES = [
+  '按 {JUMP} 跳跃，按住跳得更高，助跑能跳得更远。',
+  '按 {DASH} 冲刺，可配合方向朝 8 个方向冲；空中只能冲一次，落地恢复。',
+  '空中贴住墙壁会下滑，这时按 {JUMP} 蹬墙跳。',
+  '空中按 {DOWN}+{DASH} 地面重击，能砸砖、踩开关、震晕敌人。',
+  '吃到火焰花、冰冻花或螺旋桨后，按 {SKILL} 使用能力。',
+];
+const RULES = {
+  endless: ['共 3 颗心，失误一次扣 1 颗，扣完本局结束。', '每通过一关，从 3 张能力卡中选 1 张，效果持续到本局结束。', '每 5 关会遇到一位 Boss，关卡越往后越难。'],
+  daily: ['今天所有玩家挑战同一关，每天 0 点更新。', '每局 3 颗心，失败后可以无限重试，比拼最快通关时间。', '每天首次通关奖励 300 金币，连续挑战天数越多奖励越多（最多再加 500）。'],
+};
 
 class App implements Host, AppApi {
   input = new Input();
@@ -85,6 +97,10 @@ class App implements Host, AppApi {
     return this.input.mode === 'touch';
   }
 
+  releaseInput() {
+    this.input.releaseAll();
+  }
+
   makeDemo() {
     const def = generateEndlessStage(1, 20261205);
     const s = new DemoSession(this, def);
@@ -110,6 +126,7 @@ class App implements Host, AppApi {
     else this.panel.style.display = 'none';
     this.touch.layout(l);
     this.ui.layoutHud(l.game.x, l.game.y, l.game.w);
+    document.documentElement.classList.toggle('portrait', !!l.panel);
     document.documentElement.style.setProperty('--gx', `${l.game.x}px`);
     document.documentElement.style.setProperty('--gy', `${l.game.y}px`);
     document.documentElement.style.setProperty('--gw', `${l.game.w}px`);
@@ -170,13 +187,35 @@ class App implements Host, AppApi {
 
   pause() {
     if (this.paused) return this.resume();
-    if (this.mode !== 'play' || !this.world || this.world.state !== 'play') return;
+    if (this.freeze()) this.ui.pause();
+  }
+
+  showTips() {
+    const w = this.world;
+    const s = this.session;
+    if (!w || !s || s.kind === 'demo' || this.paused || !this.freeze()) return;
+    const fmt = (list: string[]) => list.map((t) => this.fmtHint(t));
+    const moves = { title: '基础操作', items: fmt(MOVES) };
+    if (s.kind === 'campaign') {
+      const hints = fmt(w.level.hints.map((h) => h.text));
+      return this.ui.tips('本关提示', `${s.def.id} ${s.def.name}`, hints.length ? [{ items: hints }] : [moves]);
+    }
+    const owned = Object.entries(s.buffs?.taken ?? {}).flatMap(([id, n]) => {
+      const d = BUFF_DEFS.find((b) => b.id === id);
+      return d ? [`${d.name}${n > 1 ? ' ×' + n : ''}：${d.desc}`] : [];
+    });
+    this.ui.tips('玩法说明', s.def.name, [{ title: '玩法规则', items: RULES[s.kind] }, ...(owned.length ? [{ title: '本局能力卡', items: owned }] : []), moves]);
+  }
+
+  private freeze() {
+    if (this.mode !== 'play' || !this.world || this.world.state !== 'play') return false;
     this.paused = true;
     audio.pauseMusic(true);
     audio.sfx('pause');
     this.input.releaseAll();
     this.touch.show(false);
-    this.ui.pause();
+    this.ui.holdHints(true);
+    return true;
   }
 
   resume() {
@@ -184,6 +223,7 @@ class App implements Host, AppApi {
     this.paused = false;
     audio.pauseMusic(false);
     this.ui.hide();
+    this.ui.holdHints(false);
     this.syncTouch();
     this.input.releaseAll();
   }
@@ -208,8 +248,11 @@ class App implements Host, AppApi {
   }
 
   hint(text: string) {
+    this.ui.hint(this.fmtHint(text), () => store.markHintSeen(text));
+  }
+  private fmtHint(text: string) {
     const m = this.input.mode;
-    this.ui.hint(text.replace(/\{(JUMP|DASH|SKILL|DOWN|MOVE|UP)\}/g, (_, k) => keyLabel(m, k)));
+    return text.replace(/\{(JUMP|DASH|SKILL|DOWN|MOVE|UP)\}/g, (_, k) => keyLabel(m, k));
   }
   toast(text: string) {
     this.ui.toast(text);

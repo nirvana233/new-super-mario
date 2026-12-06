@@ -13,15 +13,18 @@ export interface AppApi {
   startEndless(): void;
   startDaily(): void;
   pause(): void;
+  showTips(): void;
   resume(): void;
   restart(): void;
   quit(): void;
   setSkin(id: string): void;
   applySettings(): void;
   isTouch(): boolean;
+  releaseInput(): void;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const backBtn = (act: string) => `<button class="btn back" data-a="${act}" aria-label="返回" title="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 const THEME_CLASS: Record<string, string> = { grass: 't-grass', cave: 't-cave', sky: 't-sky', snow: 't-snow', castle: 't-castle' };
 
 export class UI {
@@ -32,8 +35,10 @@ export class UI {
   cur = '';
   img: Record<string, string> = {};
   backAct = '';
-  private hintQ: string[] = [];
+  private hintQ: { text: string; onShow?: () => void }[] = [];
   private hintBusy = false;
+  private hintGen = 0;
+  private hintHold = false;
   private cardCb: ((d: BuffDef) => void) | null = null;
   private cardList: BuffDef[] = [];
   private worldSel = 0;
@@ -53,12 +58,12 @@ export class UI {
       const t = e.target as HTMLInputElement;
       if (t.dataset.set) this.setting(t.dataset.set, t.type === 'checkbox' ? (t.checked ? 1 : 0) : parseFloat(t.value));
     });
-    this.hud.innerHTML = `<div class="pausebtn" data-hud="pause"><i></i><i></i></div>`;
-    this.hud.querySelector('.pausebtn')!.addEventListener('pointerdown', (e) => {
+    this.hud.innerHTML = `<div class="hudbtn infobtn" data-hud="tips">?</div><div class="hudbtn pausebtn" data-hud="pause"><i></i><i></i></div>`;
+    this.hud.querySelectorAll<HTMLElement>('[data-hud]').forEach((b) => b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      this.act('pause', '');
-    });
+      this.act(b.dataset.hud!, '');
+    }));
     window.addEventListener('keydown', (e) => this.key(e));
   }
 
@@ -95,9 +100,10 @@ export class UI {
   }
 
   layoutHud(x: number, y: number, w: number) {
-    const b = this.hud.querySelector('.pausebtn') as HTMLElement;
-    b.style.left = `${x + w - 46}px`;
-    b.style.top = `${y + 6}px`;
+    this.hud.querySelectorAll<HTMLElement>('.hudbtn').forEach((b, i, all) => {
+      b.style.left = `${x + w - 46 * (all.length - i)}px`;
+      b.style.top = `${y + 6}px`;
+    });
   }
 
   private topbar() {
@@ -168,7 +174,7 @@ export class UI {
     this.set(`<div class="screen dim ${THEME_CLASS[w.theme]}">
       ${this.topbar()}
       <div class="panel wide">
-        <div class="ph"><button class="btn xs gray" data-a="menu">返回</button><h2>世界 ${w.id} · ${esc(w.name)}</h2><span class="cnt">${this.icon('starcoin', 'ic s')}${got}/${w.levels.length * 3}</span></div>
+        <div class="ph">${backBtn('menu')}<h2>世界 ${w.id} · ${esc(w.name)}</h2><span class="cnt">${this.icon('starcoin', 'ic s')}${got}/${w.levels.length * 3}</span></div>
         <div class="tabs">${tabs}</div>
         <div class="lvgrid">${lv}</div>
       </div></div>`, 'worlds', 'menu');
@@ -182,6 +188,18 @@ export class UI {
       <button class="btn yellow" data-a="settings2">设置</button>
       <button class="btn gray" data-a="quit">退出到主菜单</button>
     </div></div>`, 'pause', 'resume');
+  }
+
+  tips(heading: string, title: string, sections: { title?: string; items: string[] }[]) {
+    const body = sections.map((sec) => {
+      const tag = sec.title ? 'ul' : 'ol';
+      return `${sec.title ? `<h4>${esc(sec.title)}</h4>` : ''}<${tag} class="feat">${sec.items.map((t) => `<li>${esc(t)}</li>`).join('')}</${tag}>`;
+    }).join('');
+    this.set(`<div class="screen dim"><div class="panel pop narrow tips">
+      <h2>${esc(heading)}</h2><h3>${esc(title)}</h3>
+      <div class="scroll">${body}</div>
+      <button class="btn red" data-a="resume">继续游戏</button>
+    </div></div>`, 'tips', 'resume');
   }
 
   result(r: ResultInfo) {
@@ -252,7 +270,7 @@ export class UI {
       return `<div class="skin ${eq ? 'eq' : ''}"><img class="ic pv" src="${this.img['skin_' + s.id]}" alt=""><b>${esc(s.name)}</b>${btn}</div>`;
     }).join('');
     this.set(`<div class="screen dim">${this.topbar()}<div class="panel wide">
-      <div class="ph"><button class="btn xs gray" data-a="menu">返回</button><h2>衣橱</h2><span></span></div>
+      <div class="ph">${backBtn('menu')}<h2>衣橱</h2><span></span></div>
       <div class="skins scroll">${items}</div></div></div>`, 'shop', 'menu');
   }
 
@@ -273,7 +291,7 @@ export class UI {
     }).join('');
     const allDone = d.daily.missions.length > 0 && d.daily.missions.every((m) => m.claimed);
     this.set(`<div class="screen dim">${this.topbar()}<div class="panel wide">
-      <div class="ph"><button class="btn xs gray" data-a="menu">返回</button><h2>每日任务</h2><span></span></div>
+      <div class="ph">${backBtn('menu')}<h2>每日任务</h2><span></span></div>
       <div class="scroll">
         <h4>七日签到</h4><div class="signrow">${sign}</div>
         <button class="btn ${signed ? 'gray disabled' : 'red'}" data-a="sign">${signed ? '今日已签到，明天再来' : '签到领取 ' + SIGN_REWARDS[day] + ' 金币'}</button>
@@ -292,7 +310,7 @@ export class UI {
     }).join('');
     const done = ACHS.filter((a) => (store.data.ach[a.id] ?? 0) > 0).length;
     this.set(`<div class="screen dim">${this.topbar()}<div class="panel wide">
-      <div class="ph"><button class="btn xs gray" data-a="menu">返回</button><h2>成就 ${done}/${ACHS.length}</h2><span></span></div>
+      <div class="ph">${backBtn('menu')}<h2>成就 ${done}/${ACHS.length}</h2><span></span></div>
       <div class="scroll">${list}</div></div></div>`, 'ach', 'menu');
   }
 
@@ -301,24 +319,24 @@ export class UI {
     const sl = (k: string, label: string, v: number, min: number, max: number, step: number) => `<label class="set"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}"></label>`;
     const tg = (k: string, label: string, v: boolean) => `<label class="set tg"><span>${label}</span><input type="checkbox" ${v ? 'checked' : ''} data-set="${k}"><i></i></label>`;
     this.set(`<div class="screen dim"><div class="panel pop narrow settings">
-      <div class="ph"><button class="btn xs gray" data-a="${fromPause ? 'pause' : 'menu'}">返回</button><h2>设置</h2><span></span></div>
+      <div class="ph">${backBtn(fromPause ? 'pausemenu' : 'menu')}<h2>设置</h2><span></span></div>
       <div class="scroll">
       ${sl('music', '音乐音量', s.music, 0, 1, 0.05)}${sl('sfx', '音效音量', s.sfx, 0, 1, 0.05)}
       ${sl('ctrlScale', '按键大小', s.ctrlScale, 0.7, 1.4, 0.05)}${sl('ctrlAlpha', '按键透明度', s.ctrlAlpha, 0.2, 1, 0.05)}
       ${tg('shake', '屏幕震动', s.shake)}${tg('vibrate', '手机振动', s.vibrate)}${tg('showFps', '显示帧率', s.showFps)}
       <button class="btn blue" data-a="help" data-v="${fromPause ? 1 : 0}">操作说明</button>
       ${fromPause ? '' : `<button class="btn gray" data-a="reset">${this.resetArmed ? '再点一次确认清空存档' : '重置存档'}</button>`}
-      </div></div></div>`, 'settings', fromPause ? 'pause' : 'menu');
+      </div></div></div>`, 'settings', fromPause ? 'pausemenu' : 'menu');
   }
 
   help(fromPause = false) {
     this.set(`<div class="screen dim"><div class="panel pop narrow help">
-      <div class="ph"><button class="btn xs gray" data-a="${fromPause ? 'settings2' : 'settings'}">返回</button><h2>操作说明</h2><span></span></div>
+      <div class="ph">${backBtn(fromPause ? 'settings2' : 'settings')}<h2>操作说明</h2><span></span></div>
       <div class="scroll">
       <table><tr><th></th><th>手机</th><th>键盘</th><th>手柄</th></tr>
       <tr><td>移动</td><td>左侧摇杆</td><td>← → / A D</td><td>摇杆 / 十字键</td></tr>
       <tr><td>跳跃</td><td>【跳】</td><td>空格 / Z / K</td><td>A</td></tr>
-      <tr><td>冲刺</td><td>【冲】</td><td>X / J / Shift</td><td>B / X / RB</td></tr>
+      <tr><td>冲刺</td><td>【冲】</td><td>X / J / M / Shift</td><td>B / X / RB</td></tr>
       <tr><td>技能</td><td>【技】</td><td>C / L</td><td>Y / LB</td></tr>
       <tr><td>暂停</td><td>右上角</td><td>Esc / P</td><td>Start</td></tr></table>
       <ul class="feat">
@@ -350,32 +368,43 @@ export class UI {
     setTimeout(() => el.remove(), ms + 400);
   }
 
-  hint(text: string) {
-    this.hintQ.push(text);
+  hint(text: string, onShow?: () => void) {
+    this.hintQ.push({ text, onShow });
     if (!this.hintBusy) this.nextHint();
   }
 
+  holdHints(on: boolean) {
+    this.hintHold = on;
+    this.toastEl.classList.toggle('hold', on);
+    if (!on && !this.hintBusy) this.nextHint();
+  }
+
   clearHints() {
+    this.hintGen++;
     this.hintQ = [];
+    this.hintHold = false;
+    this.toastEl.classList.remove('hold');
     this.toastEl.querySelectorAll('.hint').forEach((e) => e.remove());
     this.hintBusy = false;
   }
 
   private nextHint() {
-    const t = this.hintQ.shift();
-    if (!t) {
+    const h = this.hintHold ? undefined : this.hintQ.shift();
+    if (!h) {
       this.hintBusy = false;
       return;
     }
     this.hintBusy = true;
+    h.onShow?.();
+    const gen = this.hintGen;
     const el = document.createElement('div');
     el.className = 'hint';
-    el.textContent = t;
+    el.textContent = h.text;
     this.toastEl.appendChild(el);
     setTimeout(() => el.classList.add('out'), 3600);
     setTimeout(() => {
       el.remove();
-      this.nextHint();
+      if (gen === this.hintGen) this.nextHint();
     }, 4000);
   }
 
@@ -445,6 +474,8 @@ export class UI {
       case 'endless': return this.app.startEndless();
       case 'daily': return this.app.startDaily();
       case 'pause': return this.app.pause();
+      case 'pausemenu': return this.pause();
+      case 'tips': return this.app.showTips();
       case 'resume': return this.app.resume();
       case 'restart': return this.app.restart();
       case 'quit': return this.app.quit();
@@ -555,6 +586,7 @@ export class UI {
       (i >= 0 ? btns[i] : btns[0]).click();
     } else if (e.code === 'Escape' && this.backAct) {
       e.preventDefault();
+      this.app.releaseInput();
       this.act(this.backAct, '');
     }
   }

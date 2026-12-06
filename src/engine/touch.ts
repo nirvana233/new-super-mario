@@ -11,6 +11,8 @@ interface VBtn {
   hidden: boolean;
 }
 
+const EDGE = 24;
+
 export class TouchControls {
   root: HTMLElement;
   input: Input;
@@ -24,6 +26,7 @@ export class TouchControls {
   restY = 0;
   stickR = 60;
   splitX = 0;
+  stickMaxX = Infinity;
   ptrBtn = new Map<number, VBtn | null>();
   visible = false;
   skill = false;
@@ -91,28 +94,45 @@ export class TouchControls {
   layout(l: Layout) {
     this.layoutRef = l;
     const s = this.scaleSetting;
+    const p = l.portrait ? l.panel : null;
     let u: number;
     let jx: number;
     let jy: number;
-    if (!l.portrait || !l.panel) {
+    let dx: number;
+    let dy: number;
+    let sx: number;
+    let sy: number;
+    if (!p) {
       u = Math.max(46, Math.min(84, Math.min(l.cssW, l.cssH) * 0.13)) * s;
-      const right = l.cssW - l.safe.right;
-      const bottom = l.cssH - Math.max(l.safe.bottom, 6);
-      jx = right - u * 1.05;
-      jy = bottom - u * 1.05;
-      this.restX = l.safe.left + u * 1.75;
-      this.restY = bottom - u * 1.45;
-      this.splitX = l.cssW * 0.45;
+      jx = Math.min(l.cssW - u * 1.7, l.cssW - l.safe.right * 0.5 - u * 0.72 - 4);
+      jy = Math.min(l.cssH - Math.max(u * 1.7, l.cssH * 0.22), l.cssH - l.safe.bottom - u * 0.72 - 8);
+      dx = u * 1.6;
+      dy = u * 0.1;
+      sx = u * 0.95;
+      sy = u * 1.2;
       this.root.classList.remove('portrait');
     } else {
-      const p = l.panel;
-      u = Math.max(50, Math.min(96, Math.min(p.w * 0.16, p.h * 0.25))) * s;
-      jx = p.w - u * 1.15;
-      jy = p.y + p.h * 0.5;
-      this.restX = u * 1.9;
-      this.restY = p.y + p.h * 0.5;
-      this.splitX = l.cssW * 0.5;
+      const half = l.cssW / 2;
+      const bottom = l.cssH - Math.max(l.safe.bottom, 6);
+      u = Math.min(Math.max(46, Math.min(96, Math.min(p.w * 0.16, p.h * 0.25))) * s, (bottom - p.y) / 4.45, (half - l.safe.right - EDGE) / 2);
+      jx = p.w - l.safe.right - u * 0.72 - EDGE;
+      dx = Math.max(u * 0.5, Math.min(u * 1.35, jx - half - u * 0.68));
+      dy = Math.sqrt(u * u * 2.4 - dx * dx);
+      sx = u * 0.75;
+      sy = u * 1.3;
+      jy = Math.max(p.y + sy + u * 0.5, bottom - u * 1.58 - dy);
       this.root.classList.add('portrait');
+    }
+    this.stickR = u * 0.95;
+    const btnL = Math.min(jx - dx - u * 0.58, jx - sx - u * 0.5) - u * 0.1;
+    this.splitX = Math.min(l.cssW * (p ? 0.5 : 0.45), btnL);
+    this.stickMaxX = btnL - this.stickR;
+    if (p) {
+      this.restX = Math.max(l.safe.left + this.stickR * 0.8, Math.min(l.safe.left + this.stickR + EDGE, this.stickMaxX));
+      this.restY = jy + dy * 0.5;
+    } else {
+      this.restX = Math.max(u * 1.8, l.safe.left * 0.5 + this.stickR + 8);
+      this.restY = jy;
     }
     const place = (b: VBtn, cx: number, cy: number, r: number) => {
       b.cx = cx;
@@ -122,9 +142,8 @@ export class TouchControls {
     };
     const [jump, dash, skill] = this.btns;
     place(jump, jx, jy, u * 0.72);
-    place(dash, jx - u * 1.62, jy + u * 0.3, u * 0.58);
-    place(skill, jx - u * 0.42, jy - u * 1.5, u * 0.5);
-    this.stickR = u * 0.95;
+    place(dash, jx - dx, jy + dy, u * 0.58);
+    place(skill, jx - sx, jy - sy, u * 0.5);
     Object.assign(this.base.style, { width: `${this.stickR * 2}px`, height: `${this.stickR * 2}px` });
     const kr = u * 0.42;
     Object.assign(this.knob.style, { width: `${kr * 2}px`, height: `${kr * 2}px`, left: `${this.stickR - kr}px`, top: `${this.stickR - kr}px` });
@@ -200,7 +219,7 @@ export class TouchControls {
       let bx = x;
       let by = y;
       if (l && l.portrait && l.panel) by = Math.max(l.panel.y + this.stickR, by);
-      bx = Math.max(this.stickR * 0.6, bx);
+      bx = Math.min(this.stickMaxX, Math.max(this.stickR * 0.6, bx));
       this.placeBase(bx, by);
       this.base.classList.add('active');
       this.setStick(x - bx, y - by);

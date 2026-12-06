@@ -127,9 +127,11 @@ export abstract class BaseSession implements SessionLike {
         store.stat(d.key, d.n);
         break;
       }
-      case 'hint':
-        this.host.hint(String(data));
+      case 'hint': {
+        const text = String(data);
+        if (!store.hintSeen(text)) this.host.hint(text);
         break;
+      }
       case 'combo': {
         const c = data as number;
         if (c > store.getStat('maxCombo')) store.data.stats.maxCombo = c;
