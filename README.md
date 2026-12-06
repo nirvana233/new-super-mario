@@ -6,8 +6,6 @@
 
 New Super Mario（新版超级马里奥）是一款像素风 H5 横版平台动作游戏。你可以在地面和空中冲刺、蹬墙跳，也能用地面重击砸碎砖块或触发开关。游戏支持键盘、手柄和手机触屏。
 
-[在线游玩](http://47.108.181.38/new-super-mario/)
-
 ### 游戏模式
 
 - **冒险模式**覆盖 5 个世界、20 个关卡和 5 位 Boss。探索关卡、收集星币，逐步解锁后续关卡。
@@ -45,8 +43,6 @@ npm run dev
 ## English
 
 New Super Mario is a pixel-art side-scrolling platformer you can play in your browser. Dash on the ground or in the air, wall jump, and ground pound to break blocks or activate switches. The game supports keyboards, gamepads, and touch controls.
-
-[Play online](http://47.108.181.38/new-super-mario/)
 
 ### Game modes
 
